@@ -1,0 +1,8 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const code=fs.readFileSync(__dirname+'/docs/app.js','utf8');
+const els=new Map();const get=id=>{if(!els.has(id))els.set(id,{textContent:'',hidden:false,addEventListener(){}});return els.get(id)};
+const data=new Map();const ctx=vm.createContext({COLLECTION_TEST:true,location:{pathname:'/collection-money/'},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},document:{getElementById:get,querySelectorAll:()=>[],addEventListener(){}},window:{COLLECTION_CONFIG:{url:'YOUR-',key:'YOUR-'},addEventListener(){}},sessionStorage:{getItem:()=>null},Blob,Intl,Date,JSON,Number,console,setTimeout,clearTimeout});
+vm.runInContext(code,ctx);
+const check=vm.runInContext(`(()=>{if(ids.length!==28||new Set(ids).size!==28)throw Error('wrong machine list');state.machines[2].cash='12.34';state.machines[2].card='5.00';state.machines[7].other='10';state.machines[7].done=true;state.machines[7].notes='Test (escaped)';const t=totals();rev=123; if(!writeLocal(snapshot()))throw Error('local write');state=blank();state=normalize(readLocal().state);if(state.machines[2].cash!=='12.34')throw Error('local restore');return {t,pdf:makePDF(reportLines()),lines:reportLines()};})()`,ctx);
+assert.equal(check.t.all,2734);assert.equal(check.t.done,1);assert.equal(check.lines.filter(x=>x.startsWith('ID ')).length,28);
+check.pdf.arrayBuffer().then(a=>{const b=Buffer.from(a);assert(b.subarray(0,8).toString()==='%PDF-1.4');const s=b.toString();const pos=Number(s.match(/startxref\n(\d+)/)[1]);assert.equal(s.slice(pos,pos+4),'xref');assert(s.includes('EUR 27.34'));if(process.argv[2])fs.writeFileSync(process.argv[2],b);console.log('PASS: 28 machines, correct totals, PDF structure and xref');});
