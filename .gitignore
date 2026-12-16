@@ -1,5 +1,8 @@
+
 *.json
 *.pdf
 *.db
-*.sqlite*
-.env*
+*.sqlite
+*.sqlite3
+.env
+.env.*
